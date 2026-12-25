@@ -9,6 +9,9 @@ or parks a delivery-guaranteed output. `kafka_consumer` joins a consumer group f
 and injects every record of its share of the partitions as one input, committing the group's
 offsets as the relay's input durability says. Both are built on the `kafka_ex` client.
 
+[Flezha](https://github.com/flezha/flezha) runs many lightweight, composable workers, called relays,
+in one distributed, durable runtime.
+
 The contracts (options, partitioning, headers, delivery, commits, health, telemetry) are the
 core's pages `docs/public/plugins/kafka_producer.md` and `docs/public/plugins/kafka_consumer.md`; this
 README covers the repository.
