@@ -10,7 +10,7 @@ and injects every record of its share of the partitions as one input, committing
 offsets as the relay's input durability says. Both are built on the `kafka_ex` client.
 
 [Flezha](https://github.com/flezha/flezha) runs many lightweight, composable workers called relays
-in one distributed and durable runtime.
+in a distributed and durable runtime.
 
 The contracts (options, partitioning, headers, delivery, commits, health, telemetry) are the
 core's pages `docs/public/plugins/kafka_producer.md` and `docs/public/plugins/kafka_consumer.md`; this
