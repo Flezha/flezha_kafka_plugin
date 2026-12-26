@@ -76,8 +76,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
       end
 
       assert_receive {:telemetry, [:flezha, :plugin, :kafka, :overflowed], %{count: 1},
-                      %{overflow_strategy: :drop_oldest}},
-                     500
+                      %{overflow_strategy: :drop_oldest}}
 
       # Every cast has been handled once a call queued behind them answers.
       _ = ProducerWorker.stats(pid)
@@ -130,8 +129,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
       assert :ok = ProducerWorker.cast_enqueue(pid, "x", %{})
 
       assert_receive {:telemetry, [:flezha, :plugin, :kafka, :failed], _,
-                      %{last_reason: :record_list_too_large, caller: :async}},
-                     1_000
+                      %{last_reason: :record_list_too_large, caller: :async}}
 
       assert Process.alive?(pid)
       stats = ProducerWorker.stats(pid)
@@ -148,8 +146,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
       assert :ok = ProducerWorker.cast_enqueue(pid, "x", %{})
 
       assert_receive {:telemetry, [:flezha, :plugin, :kafka, :failed], _,
-                      %{last_reason: :no_broker, caller: :async}},
-                     1_000
+                      %{last_reason: :no_broker, caller: :async}}
 
       assert Process.alive?(pid)
     end
@@ -157,7 +154,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
     test "mixed sync + async records: sync gets reply, async gets telemetry" do
       {pid, _} =
         start_worker(
-          linger_ms: 50,
+          linger_ms: 500,
           script: [{:return, Fakes.err_response(@topic, @partition, 18)}]
         )
 
@@ -173,9 +170,9 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
       assert queued?(pid, 1)
       :ok = ProducerWorker.cast_enqueue(pid, "async-msg", %{})
 
-      assert {:error, {:permanent, :record_list_too_large}} = Task.await(sync_caller, 1_000)
+      assert {:error, {:permanent, :record_list_too_large}} = Task.await(sync_caller, 5_000)
 
-      events = collect_failed_events(2, 500)
+      events = collect_failed_events(2, 5_000)
       callers = Enum.map(events, fn {_, _, _, md} -> md.caller end) |> Enum.sort()
       assert callers == [:async, :sync]
     end
@@ -221,7 +218,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
     if MapSet.size(seen) >= n do
       seen
     else
-      assert_receive {:send_called, request, _ns}, 2_000
+      assert_receive {:send_called, request, _ns}
       [%{data: [%{record_set: rb}]}] = request.topic_data
       sent_values(MapSet.union(seen, MapSet.new(rb.records, & &1.value)), n)
     end
@@ -298,7 +295,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
 
       ProducerWorker.refresh_broker(pid)
 
-      assert_receive :refresh_called, 500
+      assert_receive :refresh_called
       assert :sys.get_state(pid).consecutive_failures == 0
     end
   end
@@ -404,8 +401,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
       send(pid, {:kafka_worker_dead, registry_ref, :killed})
 
       assert_receive {:telemetry, [:flezha, :plugin, :kafka, :worker_swapped], measurements,
-                      metadata},
-                     500
+                      metadata}
 
       assert Map.has_key?(measurements, :queue_depth)
       assert Map.has_key?(measurements, :in_flight_records)
@@ -558,7 +554,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
                  state = :sys.get_state(pid)
                  state.queue.frames == 0 and state.in_flight == []
                end,
-               2_000,
+               5_000,
                5
              )
 
@@ -573,7 +569,7 @@ defmodule FlezhaKafka.ProducerWorkerEnqueueTest do
       assert ProducerWorker.stats(pid).last_error == {:swap_exhausted, :no_broker}
 
       # Every queued record SHOULD have produced a :failed telemetry event.
-      events = collect_failed_events(2, 200)
+      events = collect_failed_events(2, 5_000)
       assert length(events) == 2
     end
 

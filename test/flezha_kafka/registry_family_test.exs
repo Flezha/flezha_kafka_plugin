@@ -47,7 +47,7 @@ defmodule FlezhaKafka.RegistryFamilyTest do
 
     ref = Process.monitor(registry)
     Process.exit(registry, :kill)
-    assert_receive {:DOWN, ^ref, :process, ^registry, :killed}, 1_000
+    assert_receive {:DOWN, ^ref, :process, ^registry, :killed}
 
     assert NodeTestHelper.wait_until(fn -> registry_pid() not in [nil, registry] end, 1_000, 5)
     assert WorkerRegistry.ensure_started() == server

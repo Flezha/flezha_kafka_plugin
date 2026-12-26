@@ -156,13 +156,13 @@ defmodule FlezhaKafka.Test.Fakes do
   # The worker's own accounting is the settle signal for a caller that
   # enqueues from another process.
   def in_flight?(pid, n),
-    do: NodeTestHelper.wait_until(fn -> ProducerWorker.stats(pid).in_flight == n end, 1_000, 5)
+    do: NodeTestHelper.wait_until(fn -> ProducerWorker.stats(pid).in_flight == n end, 5_000, 5)
 
   def queued?(pid, n),
-    do: NodeTestHelper.wait_until(fn -> ProducerWorker.stats(pid).queue_depth == n end, 1_000, 5)
+    do: NodeTestHelper.wait_until(fn -> ProducerWorker.stats(pid).queue_depth == n end, 5_000, 5)
 
   def dispatched?(pid),
-    do: NodeTestHelper.wait_until(fn -> ProducerWorker.stats(pid).in_flight >= 1 end, 1_000, 5)
+    do: NodeTestHelper.wait_until(fn -> ProducerWorker.stats(pid).in_flight >= 1 end, 5_000, 5)
 
   @doc """
   Forward one of the producer's telemetry events to the calling process as

@@ -142,7 +142,7 @@ defmodule FlezhaKafka.ProducerSupReapTest do
 
     ref = Process.monitor(dead)
     Process.exit(dead, :kill)
-    assert_receive {:DOWN, ^ref, :process, ^dead, _}, 1_000
+    assert_receive {:DOWN, ^ref, :process, ^dead, _}
     assert [{^dead, _}] = Registry.lookup(WorkerSup.registry_name(@family), key)
 
     # A process cannot be its own call tracer, so the sleeps are collected by a
@@ -195,7 +195,7 @@ defmodule FlezhaKafka.ProducerSupReapTest do
 
         ref = Process.monitor(victim)
         Process.exit(victim, :kill)
-        assert_receive {:DOWN, ^ref, :process, ^victim, _}, 1_000
+        assert_receive {:DOWN, ^ref, :process, ^victim, _}
 
         {:ok, fresh} = ensure(o)
         assert fresh != victim

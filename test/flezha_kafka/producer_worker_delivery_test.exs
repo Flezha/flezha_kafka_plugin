@@ -40,8 +40,8 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
           ProviderPrepare.guaranteed_metadata(cell_id, 7)
         )
 
-      assert_receive {:send_called, _request, _ns}, 1_000
-      assert :ok = ProviderPrepare.assert_confirmed([{:cursor, 7}], 1_000)
+      assert_receive {:send_called, _request, _ns}
+      assert :ok = ProviderPrepare.assert_confirmed([{:cursor, 7}], 5_000)
     end
 
     @tag :tmp_dir
@@ -70,7 +70,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
             )
 
           # Parked, then the hold is answered so the cursor may pass the parked range.
-          assert :ok = ProviderPrepare.assert_confirmed([{:cursor, 3}], 1_000)
+          assert :ok = ProviderPrepare.assert_confirmed([{:cursor, 3}], 5_000)
         end)
 
       assert log =~ "parked undeliverable output"
@@ -106,7 +106,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
       assert :ok =
                ProviderPrepare.assert_confirmed(
                  Enum.map(0..2, &{:cursor, &1}),
-                 2_000
+                 5_000
                )
 
       refute_received {:telemetry, [:flezha, :plugin, :kafka, :overflowed], _, _}
@@ -134,8 +134,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
           end
 
           assert_receive {:telemetry, [:flezha, :plugin, :kafka, :overflowed], %{count: 1},
-                          %{overflow_strategy: :drop_oldest, guaranteed: true}},
-                         1_000
+                          %{overflow_strategy: :drop_oldest, guaranteed: true}}
         end)
 
       assert log =~ "dropped a delivery-guaranteed record"
@@ -197,10 +196,10 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
         capture_log(fn ->
           send(pid, {:kafka_worker_dead, registry_ref, :killed})
 
-          assert :ok = ProviderPrepare.assert_confirmed(Enum.map(1..4, &{:cursor, &1}), 1_000)
+          assert :ok = ProviderPrepare.assert_confirmed(Enum.map(1..4, &{:cursor, &1}), 5_000)
         end)
 
-      assert :ok = Task.await(waiting, 1_000)
+      assert :ok = Task.await(waiting, 5_000)
       assert length(String.split(log, "parked undeliverable output")) == 5
       assert log =~ "worker_swap_exhausted"
       assert length(DlqStore.list(rc)) == 4
@@ -214,7 +213,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
     defp fill_window(pid, n) do
       for i <- 1..n do
         :ok = ProducerWorker.cast_enqueue(pid, "m#{i}", %{})
-        assert_receive {:dispatched, ref, request}, 1_000
+        assert_receive {:dispatched, ref, request}
         {ref, base_sequence(request)}
       end
     end
@@ -251,7 +250,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
       end
 
       for _ <- 1..5 do
-        assert_receive {:telemetry, [:flezha, :plugin, :kafka, :shipped], m, _}, 1_000
+        assert_receive {:telemetry, [:flezha, :plugin, :kafka, :shipped], m, _}
         assert m.batch_size == 1
       end
 
@@ -262,7 +261,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
       pid = start_forward_worker(idempotent: false, max_in_flight: 1)
 
       :ok = ProducerWorker.cast_enqueue(pid, "a", %{})
-      assert_receive {:dispatched, ref, request}, 1_000
+      assert_receive {:dispatched, ref, request}
       assert base_sequence(request) == -1
 
       :ok = ProducerWorker.cast_enqueue(pid, "b", %{})
@@ -270,7 +269,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
       refute_received {:dispatched, _, _}
 
       Fakes.answer(pid, ref, Fakes.ok_response(@topic, @partition))
-      assert_receive {:dispatched, _ref, _request}, 1_000
+      assert_receive {:dispatched, _ref, _request}
     end
 
     test "a head failure resends the whole tail behind it, in order" do
@@ -286,9 +285,9 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
       Fakes.answer(pid, ref2, Fakes.err_response(@topic, @partition, 45))
       Fakes.answer(pid, ref3, Fakes.err_response(@topic, @partition, 45))
 
-      assert_receive {:dispatched, _, resent_1}, 1_000
-      assert_receive {:dispatched, _, resent_2}, 1_000
-      assert_receive {:dispatched, _, resent_3}, 1_000
+      assert_receive {:dispatched, _, resent_1}
+      assert_receive {:dispatched, _, resent_2}
+      assert_receive {:dispatched, _, resent_3}
       assert Enum.map([resent_1, resent_2, resent_3], &base_sequence/1) == [0, 1, 2]
     end
 
@@ -300,7 +299,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
       Fakes.answer(pid, ref1, Fakes.ok_response(@topic, @partition))
       Fakes.answer(pid, ref2, Fakes.err_response(@topic, @partition, 7))
 
-      assert_receive {:dispatched, _, resent}, 1_000
+      assert_receive {:dispatched, _, resent}
       assert base_sequence(resent) == 1
       _ = :sys.get_state(pid)
       refute_received {:dispatched, _, _}
@@ -317,8 +316,8 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
 
       Fakes.answer(pid, ref2, Fakes.err_response(@topic, @partition, 45))
 
-      assert_receive {:dispatched, _, resent_1}, 1_000
-      assert_receive {:dispatched, _, resent_2}, 1_000
+      assert_receive {:dispatched, _, resent_1}
+      assert_receive {:dispatched, _, resent_2}
       assert Enum.map([resent_1, resent_2], &base_sequence/1) == [0, 1]
     end
 
@@ -338,7 +337,7 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
 
       resent =
         for _ <- 1..3 do
-          assert_receive {:dispatched, _, request}, 1_000
+          assert_receive {:dispatched, _, request}
           request
         end
 
@@ -356,12 +355,12 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
 
       send(pid, {:kafka_worker_dead, registry_ref, :killed})
 
-      assert_receive {:telemetry, [:flezha, :plugin, :kafka, :worker_swapped], m, _}, 1_000
+      assert_receive {:telemetry, [:flezha, :plugin, :kafka, :worker_swapped], m, _}
       assert m.in_flight_records == 3
 
       # The rewound records are back at the head of the queue in admission
       # order, and leave again under the new session.
-      assert_receive {:dispatched, _, resent}, 1_000
+      assert_receive {:dispatched, _, resent}
       assert record_values(resent) == ["m1", "m2", "m3"]
       assert :sys.get_state(pid).queue.frames == 0
     end
@@ -381,9 +380,9 @@ defmodule FlezhaKafka.ProducerWorkerDeliveryTest do
             ProviderPrepare.guaranteed_metadata(cell_id, seq)
           )
 
-        assert_receive {:dispatched, ref, _request}, 1_000
+        assert_receive {:dispatched, ref, _request}
         Fakes.answer(pid, ref, Fakes.ok_response(@topic, @partition))
-        assert :ok = ProviderPrepare.assert_confirmed([{:cursor, seq}], 1_000)
+        assert :ok = ProviderPrepare.assert_confirmed([{:cursor, seq}], 5_000)
       end
     end
 

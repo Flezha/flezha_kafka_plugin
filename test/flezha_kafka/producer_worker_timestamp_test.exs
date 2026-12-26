@@ -53,7 +53,7 @@ defmodule FlezhaKafka.ProducerWorkerTimestampTest do
 
     assert :ok = ProducerWorker.enqueue(pid, "hello", %{})
 
-    assert_receive {:send_called, request, _selector}, 1_000
+    assert_receive {:send_called, request, _selector}
     [%{data: [%{record_set: rb}]}] = request.topic_data
     [record] = rb.records
 

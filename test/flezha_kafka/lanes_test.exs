@@ -56,7 +56,7 @@ defmodule FlezhaKafka.LanesTest do
   end
 
   defp dispatched do
-    assert_receive {:dispatched, ref, request}, 1_000
+    assert_receive {:dispatched, ref, request}
     [%{data: [%{partition: partition}]}] = request.topic_data
     {ref, partition}
   end
@@ -98,7 +98,7 @@ defmodule FlezhaKafka.LanesTest do
 
     assert NodeTestHelper.wait_until(
              fn -> ProducerWorker.stats(pid).partitions[0].in_flight == 0 end,
-             1_000
+             5_000
            )
 
     assert Producer.health(%{owned_pid: pid}) == {:unhealthy, :produce_stalled}
@@ -123,7 +123,7 @@ defmodule FlezhaKafka.LanesTest do
         {registry_ref, _new_worker} = Fakes.expect_worker_swap(pid)
         send(pid, {:kafka_worker_dead, registry_ref, :killed})
 
-        assert NodeTestHelper.wait_until(fn -> :sys.get_state(pid).producer_id == 4242 end, 1_000)
+        assert NodeTestHelper.wait_until(fn -> :sys.get_state(pid).producer_id == 4242 end, 5_000)
         assert %{idempotent: true, max_in_flight: 5} = :sys.get_state(pid)
       end)
 

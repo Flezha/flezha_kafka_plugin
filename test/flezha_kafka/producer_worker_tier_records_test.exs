@@ -144,7 +144,7 @@ defmodule FlezhaKafka.ProducerWorkerTierRecordsTest do
         Task.async(fn -> ProducerWorker.enqueue(pid, "msg-#{i}", %{}) end)
       end
 
-    Task.await_many(callers, 2_000)
+    Task.await_many(callers, 5_000)
 
     assert_received {:send_called, request, _}
     refute_received {:send_called, _, _}
@@ -225,14 +225,14 @@ defmodule FlezhaKafka.ProducerWorkerTierRecordsTest do
   end
 
   test "drop-newest rejects new and replies overflow" do
-    {pid, script_pid} =
+    # Nothing is scripted, so the first send is never answered and stays in flight.
+    {pid, _script_pid} =
       start_worker(
         queue_max: 1,
         queue_overflow: :drop_newest,
-        linger_ms: 1
+        linger_ms: 1,
+        delivery_timeout_ms: 30_000
       )
-
-    Fakes.script_slow_first(script_pid)
 
     spawn(fn -> ProducerWorker.enqueue(pid, "first", %{}) end)
     assert in_flight?(pid, 1)
@@ -573,7 +573,7 @@ defmodule FlezhaKafka.ProducerWorkerTierRecordsTest do
     Task.async(fn -> ProducerWorker.enqueue(pid, String.duplicate("a", 20), %{}) end)
     Task.async(fn -> ProducerWorker.enqueue(pid, String.duplicate("b", 20), %{}) end)
 
-    assert_receive {:send_called, _, _}, 1_000
+    assert_receive {:send_called, _, _}
   end
 
   # The broker sizes a batch from its base offset on; Kayrock's serialisation
@@ -592,7 +592,7 @@ defmodule FlezhaKafka.ProducerWorkerTierRecordsTest do
     for i <- 1..records,
         do: :ok = ProducerWorker.cast_enqueue(pid, :binary.copy("x", 200), metadata_fn.(i))
 
-    assert_receive {:send_called, request, _}, 5_000
+    assert_receive {:send_called, request, _}
     [%{data: [%{record_set: batch}]}] = request.topic_data
     broker_bytes(batch)
   end

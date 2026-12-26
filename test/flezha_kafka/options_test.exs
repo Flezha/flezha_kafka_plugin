@@ -43,7 +43,7 @@ defmodule FlezhaKafka.OptionsTest do
       )
 
     :ok = ProducerWorker.cast_enqueue(pid, "v", metadata)
-    assert_receive {:dispatched, _ref, request}, 1_000
+    assert_receive {:dispatched, _ref, request}
     [%{data: [%{record_set: batch}]}] = request.topic_data
     {request, batch}
   end
@@ -71,7 +71,7 @@ defmodule FlezhaKafka.OptionsTest do
           })
         )
 
-      assert_receive :init_producer_id, 1_000
+      assert_receive :init_producer_id
     end
   end
 

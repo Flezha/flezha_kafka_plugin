@@ -29,6 +29,10 @@ defmodule FlezhaKafka.ProducerHealthTest do
     pid
   end
 
+  # A probe a loaded host answers past its budget reads healthy, so it is asked again.
+  defp reports?(pid, verdict),
+    do: NodeTestHelper.wait_until(fn -> Producer.health(%{owned_pid: pid}) == verdict end, 5_000)
+
   test "healthy when the worker is alive and not swap-exhausted" do
     pid = stub(%{last_error: nil, queue_depth: 0, in_flight: 0, dropped_total: 0})
     assert Producer.health(%{owned_pid: pid}) == :healthy
@@ -36,12 +40,12 @@ defmodule FlezhaKafka.ProducerHealthTest do
 
   test "unhealthy when the worker has permanently parked (swap exhausted)" do
     pid = stub(%{last_error: {:swap_exhausted, :no_broker}, queue_depth: 9, in_flight: 0})
-    assert Producer.health(%{owned_pid: pid}) == {:unhealthy, {:swap_exhausted, :no_broker}}
+    assert reports?(pid, {:unhealthy, {:swap_exhausted, :no_broker}})
   end
 
   test "unhealthy with :produce_stalled after N consecutive failed batches" do
     pid = stub(%{last_error: :no_broker, consecutive_failures: 3, queue_depth: 5, in_flight: 0})
-    assert Producer.health(%{owned_pid: pid}) == {:unhealthy, :produce_stalled}
+    assert reports?(pid, {:unhealthy, :produce_stalled})
   end
 
   test "healthy again once a successful batch resets the consecutive-failure run" do

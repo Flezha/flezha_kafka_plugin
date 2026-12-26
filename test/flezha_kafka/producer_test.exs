@@ -159,7 +159,7 @@ defmodule FlezhaKafka.ProducerTest do
     # The Registry clears the entry from the worker's exit, which lands after
     # `stop_worker/2` returns; settle it so this asserts the no-entry answer
     # rather than whichever answer won the race.
-    assert NodeTestHelper.wait_until(fn -> registered(plugin_id) == [] end, 1_000)
+    assert NodeTestHelper.wait_until(fn -> registered(plugin_id) == [] end, 5_000)
     assert {:error, :no_producer} = Producer.stats(plugin_id)
   end
 
@@ -182,7 +182,7 @@ defmodule FlezhaKafka.ProducerTest do
 
     ref = Process.monitor(producer_pid)
     :ok = WorkerSup.stop_worker(family, key(plugin_id))
-    assert_receive {:DOWN, ^ref, :process, ^producer_pid, _}, 1_000
+    assert_receive {:DOWN, ^ref, :process, ^producer_pid, _}
     assert [{^producer_pid, _}] = registered(plugin_id)
 
     assert {:error, :no_producer} = Producer.stats(plugin_id)
@@ -564,7 +564,7 @@ defmodule FlezhaKafka.ProducerTest do
       # answered, and the chain had already returned. The bound is sized against
       # the 30 s the return distinguishes itself from — a tighter one measures
       # scheduler jitter, not the enqueue.
-      assert_receive :broker_entered, 5_000
+      assert_receive :broker_entered
 
       assert elapsed_us < 1_000_000,
              "the enqueue waited #{div(elapsed_us, 1_000)}ms on a broker that never answers"
@@ -605,8 +605,7 @@ defmodule FlezhaKafka.ProducerTest do
       assert {:ok, ^ctx} = Producer.on_output(ctx, opts)
 
       assert_receive {:telemetry, [:flezha, :plugin, :kafka, :failed], _,
-                      %{last_reason: :network_exception, caller: :async}},
-                     2_000
+                      %{last_reason: :network_exception, caller: :async}}
 
       WorkerSup.stop_worker(WorkerSup.family(Producer), key(plugin_id))
     end
@@ -645,7 +644,7 @@ defmodule FlezhaKafka.ProducerTest do
 
       WorkerSup.stop_worker(WorkerSup.family(Producer), key(plugin_id))
 
-      assert_receive {:released, {:fake_ref, _}}, 1_000
+      assert_receive {:released, {:fake_ref, _}}
     end
   end
 end
@@ -726,7 +725,7 @@ defmodule FlezhaKafka.KafkaSaslRedactionTest do
     end)
 
     # The live client authenticated with the real secret...
-    assert_receive {:client_started, _client, worker_opts}, 2_000
+    assert_receive {:client_started, _client, worker_opts}
     assert %KafkaEx.Auth.Config{username: "svc", password: @secret} = worker_opts[:auth]
 
     # ...while the returned (and therefore persisted) opts are redacted. The
@@ -766,7 +765,7 @@ defmodule FlezhaKafka.KafkaSaslRedactionTest do
         )
     end)
 
-    assert_receive {:client_started, _client, worker_opts}, 2_000
+    assert_receive {:client_started, _client, worker_opts}
     assert %KafkaEx.Auth.Config{password: @secret} = worker_opts[:auth]
 
     persisted = Plugin.strip_transient(%Plugin{id: "p", provider: Producer, opts: returned})

@@ -57,7 +57,7 @@ defmodule FlezhaKafka.PartitioningTest do
   end
 
   defp dispatched do
-    assert_receive {:dispatched, ref, request}, 1_000
+    assert_receive {:dispatched, ref, request}
     [%{data: [%{partition: partition, record_set: batch}]}] = request.topic_data
     {ref, partition, Enum.map(batch.records, & &1.value)}
   end
@@ -164,7 +164,7 @@ defmodule FlezhaKafka.PartitioningTest do
     sequences =
       for key <- ["21", "foobar", "21", "foobar"] do
         :ok = ProducerWorker.cast_enqueue(pid, key, %{"flz.key" => key})
-        assert_receive {:dispatched, _ref, request}, 1_000
+        assert_receive {:dispatched, _ref, request}
         [%{data: [%{partition: p, record_set: batch}]}] = request.topic_data
         {p, batch.base_sequence}
       end

@@ -56,7 +56,7 @@ defmodule FlezhaKafka.ProducerWorkerBlockedBoundTest do
         for elapsed_ms <- Task.await_many(tasks, @block_ms + 5_000),
             do: assert(elapsed_ms >= @block_ms)
 
-        assert :ok = ProviderPrepare.assert_confirmed([{:cursor, 1}], 1_000)
+        assert :ok = ProviderPrepare.assert_confirmed([{:cursor, 1}], 5_000)
       end)
 
     stats = ProducerWorker.stats(pid)

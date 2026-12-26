@@ -96,7 +96,7 @@ defmodule FlezhaKafka.WorkerRegistryTest do
       assert entry.refs == 0
       assert entry.linger? == true
 
-      assert_receive {:stopper_called, ^worker_pid}, 500
+      assert_receive {:stopper_called, ^worker_pid}
       assert WorkerRegistry.inspect_state(reg) == %{}
     end
 
@@ -137,7 +137,7 @@ defmodule FlezhaKafka.WorkerRegistryTest do
 
       Process.exit(caller, :kill)
 
-      assert_receive {:stopper_called, ^worker_pid}, 500
+      assert_receive {:stopper_called, ^worker_pid}
       assert WorkerRegistry.inspect_state(reg) == %{}
     end
   end
@@ -291,8 +291,8 @@ defmodule FlezhaKafka.WorkerRegistryTest do
 
       Process.exit(worker_pid, :kill)
 
-      assert_receive {:caller_a_msg, {:kafka_worker_dead, ^ref_a, :killed}}, 500
-      assert_receive {:caller_b_msg, {:kafka_worker_dead, ^ref_b, :killed}}, 500
+      assert_receive {:caller_a_msg, {:kafka_worker_dead, ^ref_a, :killed}}
+      assert_receive {:caller_b_msg, {:kafka_worker_dead, ^ref_b, :killed}}
 
       _ = caller_a
       _ = caller_b
@@ -372,14 +372,14 @@ defmodule FlezhaKafka.WorkerRegistryTest do
       Process.exit(worker_pid, :kill)
 
       for ref <- refs do
-        assert_receive {:dead, ^ref}, 500
+        assert_receive {:dead, ^ref}
       end
 
       # The first swap triggers a new worker; the next two attach to that worker.
       Enum.each(caller_pids, fn pid -> send(pid, :swap) end)
 
       for _ <- 1..3 do
-        assert_receive {:swapped, _new_ref}, 1_000
+        assert_receive {:swapped, _new_ref}
       end
 
       assert_receive {:starter_called, _new_worker_pid}, 100
@@ -442,7 +442,7 @@ defmodule FlezhaKafka.WorkerRegistryTest do
                  state = :sys.get_state(reg)
                  state.worker_monitors == %{} and state.pending_refs == %{}
                end,
-               1_000,
+               5_000,
                5
              )
 

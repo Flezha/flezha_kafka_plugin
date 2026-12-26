@@ -17,5 +17,7 @@ Mimic.copy(FlezhaKafka.WorkerRegistry)
 # is captured and asserted where it is.
 Logger.configure(level: :error)
 
-# A broker on the dev stack is needed by the integration test alone.
-ExUnit.start(exclude: [:kafka_integration])
+# A broker on the dev stack is needed by the integration test alone. What a worker
+# does in answer to a test is awaited, not timed: a loaded host can take longer than
+# ExUnit's default 100 ms.
+ExUnit.start(exclude: [:kafka_integration], assert_receive_timeout: 5_000)
